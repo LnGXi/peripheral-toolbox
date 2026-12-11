@@ -29,6 +29,11 @@ internal static class DiscoveryRegression
             var simple = new byte[78]; simple[0] = 1;
             DualSenseReader.Parse(simple, simple.Length, row);
             Check(!row.Percent.HasValue, "Padded simple Bluetooth report is not mistaken for USB battery");
+            Check(HfpBattery.ParseCommand("AT+IPHONEACCEV=1,1,9") == 100, "Apple HFP battery level 9 decodes to 100%");
+            Check(HfpBattery.ParseCommand("AT+IPHONEACCEV=2,2,0,1,4") == 50, "Apple HFP multi-pair battery level 4 decodes to 50%");
+            Check(HfpBattery.ParseCommand("AT+BIEV=2,73") == 73, "HFP 1.7 HF indicator battery decodes exact percentage");
+            Check(HfpBattery.ParseCommand("AT+XEVENT=BATTERY,6,10,0,0") == 60, "XEVENT scaled battery decodes percentage");
+            Check(!HfpBattery.ParseCommand("AT+IPHONEACCEV=1,2,1").HasValue, "Apple HFP dock-only event does not report battery");
             return 0;
         }
         catch (Exception error) { Console.Error.WriteLine(error.Message); return 1; }
